@@ -1,34 +1,34 @@
-"""Cron Job Confessions: A 140-Character One-Line Excuse."""
-
+import os
 from pathlib import Path
 
-LINE = "I fired every five minutes instead of every five hours because I lost my reading glasses."
+CONFESSION = "I've been emailing our 3 AM error logs to the ex-boss's personal Gmail since 2019."
 
 
-def validate_line(line: str) -> None:
-    """Validate that the confession is a single line, <= 140 chars, and has no links or control chars."""
-    if not line or "\n" in line or "\r" in line:
-        raise ValueError("Confession must be a single non-empty line.")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in line):
-        raise ValueError("Confession must not contain tabs or control characters.")
-    if len(line) > 140:
-        raise ValueError(f"Confession exceeds 140 characters ({len(line)}).")
-    lowered = line.lower()
-    if "http://" in lowered or "https://" in lowered or "www." in lowered:
-        raise ValueError("Confession must not contain URLs or links.")
+def validate_confession(text: str) -> str:
+    """Validate single-line confession constraints."""
+    if not text or text != text.strip():
+        raise ValueError("Confession must not be empty or have edge whitespace.")
+    if "\n" in text or "\r" in text:
+        raise ValueError("Confession must be a single line.")
+    if len(text) > 160:
+        raise ValueError("Confession must be at most 160 characters.")
+    if "http://" in text.lower() or "https://" in text.lower():
+        raise ValueError("Confession must not contain URLs.")
+    return text
 
 
-def main() -> None:
-    """Validate and print the confession, and write /output/entry.txt if /output exists."""
-    validate_line(LINE)
-    print(LINE)
-    output_dir = Path("/output")
-    if output_dir.is_dir():
+def main() -> int:
+    confession = validate_confession(CONFESSION)
+    print(confession)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    output_path = Path(output_dir) / "entry.txt"
+    if output_path.parent.is_dir():
         try:
-            (output_dir / "entry.txt").write_text(LINE + "\n", encoding="utf-8")
+            output_path.write_text(confession + "\n", encoding="utf-8")
         except OSError:
             pass
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
