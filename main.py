@@ -1,32 +1,41 @@
 import os
 from pathlib import Path
 
-CONFESSION = "I've been emailing our 3 AM error logs to the ex-boss's personal Gmail since 2019."
+CONFESSION = (
+    "I've been emailing a blank PDF titled 'Weekly KPIs' to 40 executives every Monday since 2020."
+)
 
 
-def validate_confession(text: str) -> str:
-    """Validate single-line confession constraints."""
-    if not text or text != text.strip():
-        raise ValueError("Confession must not be empty or have edge whitespace.")
+def write_output(text: str) -> None:
+    """Write the entry to MAKEFUN_OUTPUT_DIR or /output if the directory exists."""
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    target_dir = Path(output_dir)
+    if not target_dir.is_dir():
+        return
+    try:
+        (target_dir / "entry.txt").write_text(text + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def validate_entry(text: str) -> str:
+    """Ensure the confession is a single clean line within 200 characters and without URLs."""
+    if text != text.strip():
+        raise ValueError("Entry must not have leading or trailing whitespace")
     if "\n" in text or "\r" in text:
-        raise ValueError("Confession must be a single line.")
-    if len(text) > 160:
-        raise ValueError("Confession must be at most 160 characters.")
-    if "http://" in text.lower() or "https://" in text.lower():
-        raise ValueError("Confession must not contain URLs.")
+        raise ValueError("Entry must be a single line")
+    if len(text) > 200:
+        raise ValueError("Entry exceeds 200 characters")
+    lower = text.lower()
+    if "http://" in lower or "https://" in lower:
+        raise ValueError("Entry must not contain URLs")
     return text
 
 
 def main() -> int:
-    confession = validate_confession(CONFESSION)
-    print(confession)
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    output_path = Path(output_dir) / "entry.txt"
-    if output_path.parent.is_dir():
-        try:
-            output_path.write_text(confession + "\n", encoding="utf-8")
-        except OSError:
-            pass
+    entry = validate_entry(CONFESSION)
+    print(entry)
+    write_output(entry)
     return 0
 
 
